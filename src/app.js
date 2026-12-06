@@ -11,6 +11,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
 import userStatsRoutes from "./routes/userStatsRoutes.js";
 import faqRoutes from "./routes/faqRoutes.js";
+import agendaRoutes from "./routes/agendaRoutes.js";
 import roleRoutes from "./routes/roleRoutes.js";
 import realtimeRoutes from "./routes/realtimeRoutes.js";
 
@@ -61,6 +62,7 @@ app.use("/api/v1/posts", postRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/stats", statsRoutes);
 app.use("/api/v1/faqs", faqRoutes);
+app.use("/api/v1/agendas", agendaRoutes);
 app.use("/api/users", userStatsRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/roles", roleRoutes);

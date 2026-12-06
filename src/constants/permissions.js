@@ -17,6 +17,10 @@ const PERMISSIONS = Object.freeze({
     CATEGORIES_UPDATE: "categories:update",
     CATEGORIES_DELETE: "categories:delete",
 
+    AGENDAS_CREATE: "agendas:create",
+    AGENDAS_UPDATE: "agendas:update",
+    AGENDAS_DELETE: "agendas:delete",
+
     USERS_READ_INACTIVE: "users:read:inactive",
     USERS_UPDATE_OWN: "users:update:own",
     USERS_UPDATE_ANY: "users:update:any",
