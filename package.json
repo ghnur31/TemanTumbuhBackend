@@ -8,6 +8,11 @@
   },
   "scripts": {
     "dev": "node --watch server.js",
+    "dev:local": "node --env-file=.env.development.local --watch server.js",
+    "db:start": "npx -y supabase@3.4.0 start",
+    "db:stop": "npx -y supabase@3.4.0 stop",
+    "db:reset": "npx -y supabase@3.4.0 db reset",
+    "db:status": "npx -y supabase@3.4.0 status",
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
