@@ -12,6 +12,11 @@ import RbacService from "../services/rbacService.js";
  * Role selalu dibaca dari DB (bukan dari JWT), sehingga perubahan role/permission
  * berlaku tanpa user harus login ulang.
  */
+// Refresh token diterbitkan dengan payload { id, type: "refresh" } (refreshTokenService).
+function isRefreshToken(decoded) {
+    return decoded?.type === "refresh";
+}
+
 const authenticate = async (req, res, next) => {
     const authHeader = req.headers["authorization"];
 
@@ -31,6 +36,15 @@ const authenticate = async (req, res, next) => {
         return res.status(403).json({
             success: false,
             message: "Token tidak valid atau sudah kedaluwarsa.",
+        });
+    }
+
+    // Refresh token ditandatangani secret yang sama; tanpa cek ini ia lolos sebagai
+    // access token berumur 30 hari, bahkan setelah logout (Gap N20).
+    if (isRefreshToken(decoded)) {
+        return res.status(401).json({
+            success: false,
+            message: "Token tidak valid untuk mengakses resource ini.",
         });
     }
 
@@ -60,6 +74,7 @@ const optionalAuthenticate = async (req, res, next) => {
 
     try {
         const decoded = jwt.verify(authHeader.split(" ")[1], process.env.JWT_SECRET || "default_secret");
+        if (isRefreshToken(decoded)) return next();
         const access = await RbacService.getUserAccess(decoded.id);
         if (access) req.user = { ...decoded, ...access };
     } catch (err) {

@@ -36,3 +36,25 @@ Di `rotate()` token lama dihapus sebelum token baru dibuat, jadi saat bentrok se
 server dev memakai perbaikan ini.
 
 **Token lama.** Refresh token yang sudah terbit sebelum perbaikan tetap valid sampai kedaluwarsa.
+
+### N20 — Refresh token diterima sebagai access token
+
+**Masalah.** Access dan refresh token ditandatangani `JWT_SECRET` yang sama, dan `authenticate` tidak
+mengecek jenis token. Refresh token (`{ id, type: "refresh" }`, umur 30 hari) lolos sebagai access
+token di semua endpoint, dan tetap berlaku walaupun sudah di-logout (middleware tidak mengecek DB).
+
+**Perbaikan.**
+- `middlewares/authenticate.js` — token dengan `type: "refresh"` ditolak `401` di `authenticate`,
+  dan diperlakukan anonim di `optionalAuthenticate`.
+
+**Migrasi.** Tidak ada.
+
+**Hasil uji (lokal).**
+
+| Skenario | Sebelum | Sesudah |
+|---|---|---|
+| `GET /auth/me` pakai access token | 200 | 200 |
+| `GET /auth/me` pakai refresh token | 200 | 401 |
+| Feed (auth opsional) pakai refresh token | dianggap login | dianggap anonim (200) |
+
+**Dampak ke FE.** Tidak ada; FE selalu mengirim access token.
