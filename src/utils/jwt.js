@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
 const ACCESS_TOKEN_SECRET = process.env.JWT_SECRET || "default_secret";
@@ -15,8 +16,13 @@ function verifyAccessToken(token) {
 
 // Refresh token: JWT juga (agar expiry/signature bisa divalidasi tanpa query DB dulu),
 // tapi keberadaannya di DB (sebagai hash) adalah sumber kebenaran soal revoked/tidaknya.
+// `jwtid` acak wajib: tanpa itu dua token untuk user yang sama dalam detik yang sama
+// identik (iat per detik) sehingga hash-nya bentrok di unique index (Gap N19).
 function signRefreshToken(payload) {
-    return jwt.sign(payload, ACCESS_TOKEN_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
+    return jwt.sign(payload, ACCESS_TOKEN_SECRET, {
+        expiresIn: REFRESH_TOKEN_EXPIRES_IN,
+        jwtid: crypto.randomUUID(),
+    });
 }
 
 function verifyRefreshToken(token) {

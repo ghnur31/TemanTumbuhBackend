@@ -1,0 +1,38 @@
+# Changelog fork dev
+
+Perbaikan di fork, dikelompokkan per batch. ID mengacu ke laporan Gap Backend.
+
+## Batch 1 — Bug kecil, dampak besar
+
+### N19 — Login & refresh acak gagal 500 karena refresh token kembar
+
+**Masalah.** Refresh token adalah JWT `{ id, type }` dengan `iat` per detik dan tanpa id unik.
+Dua token untuk user yang sama dalam detik yang sama identik, hash-nya bentrok di unique index
+`refresh_tokens_token_hash_idx` → `500 duplicate key`. Di server dev: 5 dari 8 login berurutan gagal.
+Di `rotate()` token lama dihapus sebelum token baru dibuat, jadi saat bentrok sesi user ikut hilang.
+
+**Perbaikan.**
+- `utils/jwt.js` — `signRefreshToken` memberi `jwtid: crypto.randomUUID()`.
+- `services/refreshTokenService.js` — `rotate()` menerbitkan token baru dulu, lalu mengklaim token
+  lama lewat delete atomik. Bila token lama sudah diklaim request lain (refresh bersamaan), token baru
+  dibatalkan dan dibalas `401`. Satu refresh token tetap sekali pakai, dan sesi tidak hilang bila
+  penerbitan gagal.
+- `models/refreshTokenModel.js` — `removeByTokenHash` mengembalikan `true` bila ada row terhapus.
+
+**Migrasi.** Tidak ada.
+
+**Hasil uji (lokal).**
+
+| Skenario | Sebelum | Sesudah |
+|---|---|---|
+| 15 login berurutan cepat | ±50% gagal 500 | 15/15 sukses |
+| 10 login bersamaan | sebagian gagal | 10/10 sukses |
+| Refresh berurutan 3× | 200 | 200 |
+| Token lama dipakai ulang | 401 | 401, token baru tetap valid |
+| 6 refresh bersamaan, token sama | 500 / sesi hilang | 1× 200, 5× 401, tidak ada token yatim |
+
+**Dampak ke FE.** Tidak ada perubahan kontrak. Workaround FE (ulang login/register sekali saat
+`500 duplicate key`, `client/src/services/authService.ts`) aman dibiarkan dan bisa dicabut setelah
+server dev memakai perbaikan ini.
+
+**Token lama.** Refresh token yang sudah terbit sebelum perbaikan tetap valid sampai kedaluwarsa.

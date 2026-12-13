@@ -49,11 +49,24 @@ const RefreshTokenService = {
         return { userId: decoded.id, tokenHash };
     },
 
-    // Rotasi: hapus token lama, terbitkan token baru untuk user yang sama.
+    // Rotasi: terbitkan token baru dulu, baru klaim (hapus) token lama.
+    // - Bila penerbitan gagal, token lama masih utuh → sesi user tidak hilang.
+    // - Delete bersifat atomik: dari beberapa request bersamaan dengan token yang sama,
+    //   hanya satu yang menghapus row-nya. Yang kalah membatalkan token barunya dan
+    //   dibalas 401, jadi satu refresh token tetap hanya bisa dipakai sekali.
     async rotate(oldToken) {
         const { userId, tokenHash } = await this.verify(oldToken);
-        await RefreshTokenModel.removeByTokenHash(tokenHash);
-        return this.issue(userId);
+        const newToken = await this.issue(userId);
+
+        const claimed = await RefreshTokenModel.removeByTokenHash(tokenHash);
+        if (!claimed) {
+            await RefreshTokenModel.removeByTokenHash(hashToken(newToken));
+            const err = new Error("Refresh token tidak dikenali atau sudah dicabut.");
+            err.status = 401;
+            throw err;
+        }
+
+        return newToken;
     },
 
     // Logout: cabut satu refresh token (device saat ini).

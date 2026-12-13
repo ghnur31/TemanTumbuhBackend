@@ -26,9 +26,16 @@ class RefreshTokenModel {
     }
 
     // Hapus satu row berdasarkan hash (rotation: buang token lama, atau logout).
+    // Mengembalikan true bila ada row yang terhapus — dipakai rotasi untuk memastikan
+    // hanya satu request yang berhasil "mengklaim" token lama.
     static async removeByTokenHash(tokenHash) {
-        const { error } = await supabase.from("refresh_tokens").delete().eq("token_hash", tokenHash);
+        const { data, error } = await supabase
+            .from("refresh_tokens")
+            .delete()
+            .eq("token_hash", tokenHash)
+            .select("id");
         if (error) throw error;
+        return (data?.length ?? 0) > 0;
     }
 
     // Hapus semua refresh token milik user (mis. saat suspend/hapus akun).
