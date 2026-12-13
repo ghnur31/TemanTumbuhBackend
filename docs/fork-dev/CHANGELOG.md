@@ -116,3 +116,22 @@ karakter. Mengganti `JWT_SECRET` membuat semua sesi lama tidak valid (user login
 | Login, refresh, `/auth/me`, feed, admin | 200 | 200 |
 
 **Dampak ke FE.** Tidak ada.
+
+## Setup lokal
+
+### BE lokal terisolasi dari `.env` tim; Google & R2 opsional
+
+**Masalah.** `server.js` memanggil `dotenv/config`, yang selalu membaca `.env`. Saat `dev:local`
+jalan dengan `--env-file=.env.development.local`, variabel yang tidak ada di file lokal diambil
+dari `.env` milik tim: `JWT_SECRET`, Google OAuth, dan kredensial R2. Upload gambar dari lokal
+masuk ke bucket R2 tim. Sebaliknya, tanpa env Google/R2 server langsung `process.exit(1)`.
+
+**Perbaikan.**
+- `.env.development.local` memakai `DOTENV_CONFIG_PATH=.env.development.local`, jadi `dotenv`
+  membaca file lokal yang sama, bukan `.env` tim. Template ada di `supabase/README.md`.
+- `config/google.js` — tanpa env Google server tetap jalan; `GET /auth/google` dan callback
+  membalas `503 "Login Google belum dikonfigurasi di server."`.
+- `config/r2.js`, `services/mediaService.js` — tanpa env R2 server tetap jalan; upload gambar
+  membalas `503 "Upload gambar belum dikonfigurasi di server."`, hapus file di-skip.
+
+**Catatan.** Post bergambar yang gagal upload tetap meninggalkan post tanpa gambar (Gap N12).

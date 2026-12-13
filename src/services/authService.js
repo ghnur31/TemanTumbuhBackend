@@ -166,6 +166,10 @@ const AuthService = {
         return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
     },
 
+    isGoogleEnabled() {
+        return googleOAuthClient !== null;
+    },
+
     getGoogleConsentUrl(state) {
         return googleOAuthClient.generateAuthUrl({
             access_type: "offline",
@@ -176,6 +180,11 @@ const AuthService = {
 
     // Tukar authorization code Google -> verified ID token payload.
     async verifyGoogleCode(code) {
+        if (!googleOAuthClient) {
+            const err = new Error("Login Google belum dikonfigurasi di server.");
+            err.status = 503;
+            throw err;
+        }
         const { tokens } = await googleOAuthClient.getToken(code);
         if (!tokens.id_token) {
             const err = new Error("Google tidak mengembalikan ID token.");

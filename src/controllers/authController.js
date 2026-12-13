@@ -60,6 +60,9 @@ class AuthController {
 
     // GET /auth/google
     static async googleRedirect(req, res) {
+        if (!AuthService.isGoogleEnabled()) {
+            return res.status(503).json({ success: false, message: "Login Google belum dikonfigurasi di server." });
+        }
         const state = AuthService.generateOAuthState();
 
         res.cookie(OAUTH_STATE_COOKIE, state, {

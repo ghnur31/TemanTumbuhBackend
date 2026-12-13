@@ -25,6 +25,11 @@ const MediaService = {
     // key     - path di bucket, e.g. "posts/uuid/0.webp"
     // returns - URL publik file
     async uploadToR2(buffer, key) {
+        if (!r2) {
+            const err = new Error("Upload gambar belum dikonfigurasi di server.");
+            err.status = 503;
+            throw err;
+        }
         const command = new PutObjectCommand({
             Bucket: getBucket(),
             Key: key,
@@ -39,6 +44,7 @@ const MediaService = {
     // Hapus file dari R2 (best-effort, tidak throw jika gagal)
     // key - path di bucket
     async deleteFromR2(key) {
+        if (!r2) return;
         try {
             const command = new DeleteObjectCommand({ Bucket: getBucket(), Key: key });
             await r2.send(command);

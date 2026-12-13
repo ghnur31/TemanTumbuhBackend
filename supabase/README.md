@@ -31,9 +31,26 @@ PORT=4000
 CORS_ORIGINS=http://localhost:3000
 DATABASE_URL=http://127.0.0.1:54321
 DATABASE_KEY=<SERVICE_ROLE_KEY dari `npm run db:status`>
+
+# Wajib: server.js memanggil dotenv/config yang defaultnya membaca .env milik tim.
+# Tanpa baris ini BE lokal diam-diam memakai JWT_SECRET, Google OAuth, dan R2 tim.
+DOTENV_CONFIG_PATH=.env.development.local
+DOTENV_CONFIG_QUIET=true
+
+# Wajib, min. 32 karakter acak (server menolak start bila kosong/lemah, Gap N5):
+#   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+JWT_SECRET=<acak>
+OAUTH_STATE_SECRET=<acak>
+
+# Opsional, isi dengan akun milik sendiri (bukan milik tim):
+# GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… GOOGLE_CALLBACK_URL=… FRONTEND_REDIRECT_URL=…
+# R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_BUCKET_NAME=… R2_PUBLIC_URL=…
 ```
 
 Port 4000, bukan 5000 (di Windows 5000 sering dipakai sistem).
+
+Tanpa env Google, `/auth/google` membalas `503`. Tanpa env R2, post bergambar membalas `503`
+(post teks tetap jalan).
 
 ## Menjalankan
 
