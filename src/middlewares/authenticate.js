@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { verifyAccessToken } from "../utils/jwt.js";
 import RbacService from "../services/rbacService.js";
 
 /**
@@ -31,7 +32,7 @@ const authenticate = async (req, res, next) => {
 
     let decoded;
     try {
-        decoded = jwt.verify(token, process.env.JWT_SECRET || "default_secret");
+        decoded = verifyAccessToken(token);
     } catch {
         return res.status(403).json({
             success: false,
@@ -81,7 +82,7 @@ const optionalAuthenticate = async (req, res, next) => {
     if (!authHeader || !authHeader.startsWith("Bearer ")) return next();
 
     try {
-        const decoded = jwt.verify(authHeader.split(" ")[1], process.env.JWT_SECRET || "default_secret");
+        const decoded = verifyAccessToken(authHeader.split(" ")[1]);
         if (isRefreshToken(decoded)) return next();
         const access = await RbacService.getUserAccess(decoded.id);
         if (access?.isActive) req.user = { ...decoded, ...access };

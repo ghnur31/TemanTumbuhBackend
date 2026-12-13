@@ -7,8 +7,7 @@ import OauthExchangeCodeModel from "../models/oauthExchangeCodeModel.js";
 import UserModel from "../models/userModel.js";
 import googleOAuthClient from "../config/google.js";
 import { signAccessToken } from "../utils/jwt.js";
-
-const OAUTH_STATE_SECRET = process.env.OAUTH_STATE_SECRET || "oauth_state_secret";
+import { OAUTH_STATE_SECRET } from "../config/secrets.js";
 const EXCHANGE_CODE_TTL_MS = 60_000; // 60s
 
 // Mapping user row -> payload JWT (dipakai baik untuk login password maupun Google).

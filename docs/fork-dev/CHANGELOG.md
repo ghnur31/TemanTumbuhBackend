@@ -88,3 +88,31 @@ exchange, dan semua endpoint ber-auth tetap jalan untuk akun nonaktif.
 | Diaktifkan lagi → login → `/auth/me` | 200 | 200 |
 
 **Dampak ke FE.** Tidak ada perubahan kontrak. Pesan `403` dari login tampil apa adanya di form login.
+
+### N5 — Secret JWT diam-diam jatuh ke nilai bawaan
+
+**Masalah.** `JWT_SECRET || "default_secret"` (di `utils/jwt.js` dan dua kali di `authenticate.js`)
+dan `OAUTH_STATE_SECRET || "oauth_state_secret"`. Bila env lupa diisi, server tetap jalan dengan
+secret yang tertulis di kode publik, jadi siapa pun bisa membuat token admin palsu.
+
+**Perbaikan.**
+- `config/secrets.js` (baru) — `JWT_SECRET` dan `OAUTH_STATE_SECRET` wajib ada, minimal 32
+  karakter, dan bukan nilai contoh (`default_secret`, `oauth_state_secret`, placeholder
+  `.env.example`). Kalau tidak, server berhenti saat start dengan pesan cara membuat secret.
+- `utils/jwt.js`, `services/authService.js` memakai secret dari `config/secrets.js`.
+- `middlewares/authenticate.js` memakai `verifyAccessToken` (tidak lagi menulis secret sendiri).
+
+**Migrasi.** Tidak ada. **Env:** `JWT_SECRET` dan `OAUTH_STATE_SECRET` harus string acak ≥ 32
+karakter. Mengganti `JWT_SECRET` membuat semua sesi lama tidak valid (user login ulang).
+
+**Hasil uji (lokal).**
+
+| Skenario | Sebelum | Sesudah |
+|---|---|---|
+| Start tanpa `JWT_SECRET` | jalan pakai `default_secret` | berhenti, exit 1 |
+| Start dengan `JWT_SECRET=default_secret` | jalan | berhenti, exit 1 |
+| Start dengan secret < 32 karakter | jalan | berhenti, exit 1 |
+| Token palsu ditandatangani `default_secret` | diterima (bila env kosong) | 403 |
+| Login, refresh, `/auth/me`, feed, admin | 200 | 200 |
+
+**Dampak ke FE.** Tidak ada.

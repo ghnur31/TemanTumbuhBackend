@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../config/secrets.js";
 
-const ACCESS_TOKEN_SECRET = process.env.JWT_SECRET || "default_secret";
+const ACCESS_TOKEN_SECRET = JWT_SECRET;
 const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || "15m";
 const REFRESH_TOKEN_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN || "30d";
 
