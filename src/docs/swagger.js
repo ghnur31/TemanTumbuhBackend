@@ -190,8 +190,9 @@ const options = {
                 RealtimeConfig: {
                     type: "object",
                     properties: {
-                        supabaseUrl: { type: "string", format: "uri", description: "Supabase URL untuk koneksi Realtime" },
-                        supabaseKey: { type: "string", description: "Supabase anon key untuk koneksi Realtime" },
+                        enabled: { type: "boolean", description: "false bila server belum mengisi SUPABASE_ANON_KEY" },
+                        supabaseUrl: { type: "string", format: "uri", nullable: true, description: "Supabase URL untuk koneksi Realtime" },
+                        supabaseKey: { type: "string", nullable: true, description: "Key publik Supabase (anon/publishable). Tidak pernah service_role." },
                         channels: {
                             type: "object",
                             properties: {

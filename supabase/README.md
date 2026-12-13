@@ -42,6 +42,11 @@ DOTENV_CONFIG_QUIET=true
 JWT_SECRET=<acak>
 OAUTH_STATE_SECRET=<acak>
 
+# Key PUBLIK untuk realtime di browser: ANON_KEY dari `npm run db:status` (Gap G6).
+# Jangan isi service_role / sb_secret_ — server menolaknya dan mematikan realtime.
+SUPABASE_ANON_KEY=<ANON_KEY>
+# SUPABASE_PUBLIC_URL=…  (opsional; default DATABASE_URL)
+
 # Opsional, isi dengan akun milik sendiri (bukan milik tim):
 # GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… GOOGLE_CALLBACK_URL=… FRONTEND_REDIRECT_URL=…
 # R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_BUCKET_NAME=… R2_PUBLIC_URL=…

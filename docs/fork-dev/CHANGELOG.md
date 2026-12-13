@@ -117,6 +117,39 @@ karakter. Mengganti `JWT_SECRET` membuat semua sesi lama tidak valid (user login
 
 **Dampak ke FE.** Tidak ada.
 
+### G6 — Endpoint publik membocorkan DATABASE_KEY
+
+**Masalah.** `GET /api/realtime/config` (tanpa login) mengirim `DATABASE_URL` dan `DATABASE_KEY`
+apa adanya. `DATABASE_KEY` adalah key yang dipakai server; bila isinya `service_role` (seperti di
+lokal dan lazimnya di produksi), siapa pun dapat akses penuh ke database, melewati RLS. Di server dev
+tim kebetulan berisi key `anon`, tetapi tetap menyingkap seluruh skema lewat OpenAPI PostgREST.
+
+**Perbaikan.**
+- `services/realtimeService.js` — key untuk client diambil dari env baru `SUPABASE_ANON_KEY`
+  (URL dari `SUPABASE_PUBLIC_URL`, default `DATABASE_URL`), tidak pernah dari `DATABASE_KEY`.
+  Key dicek: hanya `anon` (JWT) atau `sb_publishable_…` yang diterima; `service_role` /
+  `sb_secret_…` ditolak. Bila kosong atau ditolak, respons berisi `enabled: false` dan key `null`.
+- `supabase/migrations/20261213000000_realtime_public_read.sql` — realtime menghormati RLS, jadi
+  anon diberi `SELECT` + policy baca publik khusus `likes` dan `comments` (memang tampil publik di
+  feed). Tabel lain tetap tertutup untuk anon.
+- `docs/swagger.js` — skema `RealtimeConfig` menambah `enabled`, key/URL nullable.
+
+**Migrasi.** `20261213000000_realtime_public_read.sql`. **Env:** `SUPABASE_ANON_KEY` (wajib bila
+realtime dipakai), `SUPABASE_PUBLIC_URL` (opsional).
+
+**Hasil uji (lokal).**
+
+| Skenario | Sebelum | Sesudah |
+|---|---|---|
+| `/api/realtime/config` tanpa `SUPABASE_ANON_KEY` | kirim `DATABASE_KEY` (service_role) | `enabled: false`, key `null` |
+| `SUPABASE_ANON_KEY` diisi service_role / `sb_secret_` | — | ditolak, `enabled: false` |
+| `SUPABASE_ANON_KEY` diisi anon | — | `enabled: true`, key role `anon` |
+| Anon baca `users`, `refresh_tokens`, `posts` | — | 0 baris (RLS) |
+| Realtime anon: like, unlike, komentar | — | event INSERT/DELETE diterima |
+
+**Dampak ke FE.** FE belum memakai endpoint ini. Saat dipakai: cek `enabled` dulu, dan jangan
+mengandalkan key yang dikirim untuk membaca tabel selain `likes`/`comments`.
+
 ## Setup lokal
 
 ### BE lokal terisolasi dari `.env` tim; Google & R2 opsional
