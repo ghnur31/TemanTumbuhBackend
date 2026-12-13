@@ -58,3 +58,33 @@ token di semua endpoint, dan tetap berlaku walaupun sudah di-logout (middleware 
 | Feed (auth opsional) pakai refresh token | dianggap login | dianggap anonim (200) |
 
 **Dampak ke FE.** Tidak ada; FE selalu mengirim access token.
+
+### N3 — User nonaktif masih bisa login dan memakai aplikasi
+
+**Masalah.** `is_active = false` hanya menyembunyikan user dari daftar. Login, refresh, Google
+exchange, dan semua endpoint ber-auth tetap jalan untuk akun nonaktif.
+
+**Perbaikan.**
+- `services/authService.js` — `login`, `refresh`, callback Google, dan `exchange` menolak akun
+  nonaktif dengan `403 "Akun Anda dinonaktifkan. Hubungi admin."`. Cek dilakukan setelah password
+  terverifikasi, jadi status akun tidak bocor ke yang salah password (tetap `401`).
+- `services/rbacService.js` — `getUserAccess` ikut membaca `is_active` (masuk cache RBAC yang sama).
+  `is_active NULL` dianggap aktif.
+- `middlewares/authenticate.js` — akun nonaktif ditolak `401` (supaya client mencoba refresh, gagal,
+  lalu mengakhiri sesi). `optionalAuthenticate` memperlakukannya sebagai anonim.
+- `services/userService.js` — saat admin mengubah `is_active`, cache RBAC user dibuang; saat
+  dinonaktifkan, semua refresh token user dicabut. Efeknya langsung, tidak menunggu TTL cache.
+
+**Migrasi.** Tidak ada.
+
+**Hasil uji (lokal).**
+
+| Skenario | Sebelum | Sesudah |
+|---|---|---|
+| Access token lama setelah dinonaktifkan | 200 | 401 "Akun Anda dinonaktifkan" |
+| Refresh setelah dinonaktifkan | 200 | 401 (token sudah dicabut) |
+| Login ulang, password benar | 200 | 403 "Akun Anda dinonaktifkan" |
+| Login, password salah | 401 | 401 |
+| Diaktifkan lagi → login → `/auth/me` | 200 | 200 |
+
+**Dampak ke FE.** Tidak ada perubahan kontrak. Pesan `403` dari login tampil apa adanya di form login.

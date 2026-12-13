@@ -32,6 +32,15 @@ function publicUser(user) {
     };
 }
 
+// Akun nonaktif tidak boleh mendapat token baru (Gap N3). is_active NULL = aktif.
+function assertActive(user) {
+    if (user.is_active === false) {
+        const err = new Error("Akun Anda dinonaktifkan. Hubungi admin.");
+        err.status = 403;
+        throw err;
+    }
+}
+
 async function issueTokens(user) {
     const accessToken = signAccessToken(tokenPayload(user));
     const refreshToken = await RefreshTokenService.issue(user.id);
@@ -99,6 +108,7 @@ const AuthService = {
             err.status = 401;
             throw err;
         }
+        assertActive(user);
 
         await UserModel.updateLastLogin(user.id);
         const tokens = await issueTokens(user);
@@ -120,6 +130,7 @@ const AuthService = {
             err.status = 401;
             throw err;
         }
+        assertActive(user);
 
         const newRefreshToken = await RefreshTokenService.rotate(oldRefreshToken);
         const accessToken = signAccessToken(tokenPayload(user));
@@ -223,6 +234,7 @@ const AuthService = {
     async handleGoogleCallback(code) {
         const profile = await this.verifyGoogleCode(code);
         const user = await this.resolveGoogleUser(profile);
+        assertActive(user);
         await UserModel.updateLastLogin(user.id);
 
         const exchangeCode = crypto.randomBytes(24).toString("hex");
@@ -255,6 +267,7 @@ const AuthService = {
             err.status = 401;
             throw err;
         }
+        assertActive(user);
 
         const tokens = await issueTokens(user);
         return { user: publicUser(user), ...tokens };

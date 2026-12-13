@@ -1,5 +1,6 @@
 import UserModel from "../models/userModel.js";
 import RbacService from "./rbacService.js";
+import RefreshTokenModel from "../models/refreshTokenModel.js";
 import PERMISSIONS from "../constants/permissions.js";
 import { can } from "../utils/rbac.js";
 
@@ -179,6 +180,11 @@ const UserService = {
 
         try {
             const updated = await UserModel.update(id, fields);
+            if (fields.is_active !== undefined) {
+                RbacService.invalidateUser(id);
+                // Nonaktif = semua sesi dicabut, jadi refresh pun tidak bisa (Gap N3).
+                if (fields.is_active === false) await RefreshTokenModel.removeAllForUser(id);
+            }
             return formatUser(updated);
         } catch (error) {
             if (error.code === "23505") {

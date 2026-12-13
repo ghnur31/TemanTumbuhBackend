@@ -56,6 +56,14 @@ const authenticate = async (req, res, next) => {
                 message: "User tidak ditemukan. Silakan login ulang.",
             });
         }
+        // 401 (bukan 403) supaya client mencoba refresh; refresh akan menolak dengan 403
+        // dan client mengakhiri sesi (Gap N3).
+        if (!access.isActive) {
+            return res.status(401).json({
+                success: false,
+                message: "Akun Anda dinonaktifkan. Hubungi admin.",
+            });
+        }
         req.user = { ...decoded, ...access };
         return next();
     } catch (err) {
@@ -76,7 +84,7 @@ const optionalAuthenticate = async (req, res, next) => {
         const decoded = jwt.verify(authHeader.split(" ")[1], process.env.JWT_SECRET || "default_secret");
         if (isRefreshToken(decoded)) return next();
         const access = await RbacService.getUserAccess(decoded.id);
-        if (access) req.user = { ...decoded, ...access };
+        if (access?.isActive) req.user = { ...decoded, ...access };
     } catch (err) {
         // Token rusak/kedaluwarsa -> anonim. Error DB tetap diteruskan.
         if (!(err instanceof jwt.JsonWebTokenError)) return next(err);
